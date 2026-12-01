@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Aviso')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('')}"></aside>
+<main class="contenido" id="main">
+  <div class="aviso error" role="alert" th:text="${mensaje}"></div>
+  <a class="btn claro" href="javascript:history.back()">← Volver</a>
+</main></div></body></html>

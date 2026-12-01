@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Iniciar sesión')}"></head>
+<body>
+<main class="login">
+  <section class="arte">
+    <div class="marca" style="border:0"><div class="corona">♛</div><div><b>REY-VEN</b><small>San Luis · Lima</small></div></div>
+    <div>
+      <div class="sobre">Sistema de gestión de pedidos</div>
+      <h1>Cada pedido,<br><em>exacto</em> de la<br>mesa a la cocina.</h1>
+      <p>El pedido se registra una sola vez y llega al instante a la pantalla de cocina, con sus cremas, acompañamientos y notas. Sin comandas de papel.</p>
+    </div>
+    <small style="color:#9d8f7a">Proyecto Final · Análisis y Diseño de Sistemas de Información · UTP 2026</small>
+  </section>
+  <section class="panel">
+    <form class="caja" method="post" th:action="@{/login}">
+      <h2 style="font-size:1.6rem;margin:0 0 4px">Iniciar sesión</h2>
+      <p style="color:var(--texto-2);margin:0 0 22px">Ingrese con su usuario asignado por el propietario.</p>
+      <div class="aviso error" role="alert" th:if="${error}" th:text="${error}"></div>
+      <div class="campo"><label for="usuario">Usuario</label>
+        <input id="usuario" name="usuario" type="text" autocomplete="username" required autofocus th:value="${usuario}"></div>
+      <div class="campo"><label for="clave">Clave</label>
+        <input id="clave" name="clave" type="password" autocomplete="current-password" required></div>
+      <button class="btn oro grande bloque" type="submit">Ingresar</button>
+      <div class="roles" aria-hidden="true"><div>🧾 Atención<br>registra pedidos</div><div>🔥 Cocina<br>solo ve órdenes</div><div>♛ Propietario<br>caja y reportes</div></div>
+    </form>
+  </section>
+</main>
+</body>
+</html>

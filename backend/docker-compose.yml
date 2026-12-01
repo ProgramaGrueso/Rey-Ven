@@ -1,0 +1,30 @@
+# Despliegue de REY-VEN en el local: MySQL 8 + aplicación Java (ver diagrama de despliegue del informe).
+services:
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: reyven
+      MYSQL_USER: reyven
+      MYSQL_PASSWORD: ${DB_PASSWORD:-reyven}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-cambiar-esta-clave}
+      TZ: America/Lima
+    volumes:
+      - reyven-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 20
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:-reyven}
+      TZ: America/Lima
+    ports:
+      - "8090:8090"
+volumes:
+  reyven-datos:

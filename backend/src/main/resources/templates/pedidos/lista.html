@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Pedidos')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('pedidos')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera">
+    <div><div class="sobre">Atención</div><h1>Pedidos</h1><p>Estado en tiempo real de cada pedido enviado a cocina.</p></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <form th:action="@{/pedidos/buscar}" method="get" style="display:flex;gap:8px">
+        <label for="numero" class="skip">Número de pedido</label>
+        <input id="numero" name="numero" type="text" placeholder="Buscar RV-0000" style="width:170px">
+        <button class="btn claro" type="submit">Buscar</button></form>
+      <a class="btn oro" th:href="@{/pedidos/nuevo(canal=LOCAL)}">＋ Pedido en local</a>
+      <a class="btn" th:href="@{/pedidos/nuevo(canal=DELIVERY)}">🛵 Delivery</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <section class="tarjeta" style="margin-bottom:18px">
+    <h2>En curso <span class="chip e-REGISTRADO" th:text="${#lists.size(activos)}">0</span></h2>
+    <table class="tabla" th:if="${!#lists.isEmpty(activos)}">
+      <thead><tr><th>N.º</th><th>Hora</th><th>Canal</th><th>Referencia</th><th>Productos</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody><tr th:each="p : ${activos}">
+        <td class="mono" th:text="${p.numeroPedido}"></td>
+        <td th:text="${#temporals.format(p.fechaHora, 'HH:mm')}"></td>
+        <td><span class="chip" th:classappend="'c-' + ${p.canal}" th:text="${p.plataforma != null ? p.plataforma : p.canal.etiqueta}"></span></td>
+        <td th:text="${p.referencia}"></td>
+        <td><span th:each="d,it : ${p.detalles}" th:text="${d.cantidad + '× ' + d.producto + (it.last ? '' : ', ')}"></span></td>
+        <td><span class="chip" th:classappend="'e-' + ${p.estado}" th:text="${p.estado.etiqueta}"></span></td>
+        <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(p.total, 1, 2)}"></td>
+        <td style="text-align:right">
+          <form th:if="${p.estado.name() == 'LISTO'}" th:action="@{/pedidos/{id}/entregar(id=${p.idPedido})}" method="post" style="display:inline">
+            <button class="btn verde" type="submit">Entregar</button></form>
+          <a class="btn claro" th:href="@{/pedidos/{id}(id=${p.idPedido})}">Ver</a></td>
+      </tr></tbody>
+    </table>
+    <div class="vacio" th:if="${#lists.isEmpty(activos)}">No hay pedidos en curso.</div>
+  </section>
+  <section class="tarjeta">
+    <h2>Jornada actual</h2>
+    <table class="tabla" th:if="${!#lists.isEmpty(jornada)}">
+      <thead><tr><th>N.º</th><th>Hora</th><th>Canal</th><th>Referencia</th><th>Estado</th><th>Cobro</th><th class="num">Total</th></tr></thead>
+      <tbody><tr th:each="p : ${jornada}">
+        <td><a class="mono" th:href="@{/pedidos/{id}(id=${p.idPedido})}" th:text="${p.numeroPedido}"></a></td>
+        <td th:text="${#temporals.format(p.fechaHora, 'HH:mm')}"></td>
+        <td th:text="${p.plataforma != null ? p.plataforma : p.canal.etiqueta}"></td>
+        <td th:text="${p.referencia}"></td>
+        <td><span class="chip" th:classappend="'e-' + ${p.estado}" th:text="${p.estado.etiqueta}"></span></td>
+        <td th:text="${p.pagado ? 'Pagado' : 'Pendiente'}"></td>
+        <td class="num" th:text="${'S/ ' + #numbers.formatDecimal(p.total, 1, 2)}"></td>
+      </tr></tbody>
+    </table>
+    <div class="vacio" th:if="${#lists.isEmpty(jornada)}">Aún no hay pedidos en esta jornada.</div>
+  </section>
+</main></div></body></html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titulo)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${titulo} + ' · REY-VEN'">REY-VEN</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <script th:src="@{/js/app.js}"></script>
+</head>
+<body>
+<aside th:fragment="nav(activo)" class="lateral" aria-label="Menú principal">
+  <div class="marca"><div class="corona" aria-hidden="true">♛</div><div><b>REY-VEN</b><small>Gestión de pedidos</small></div></div>
+
+  <th:block th:if="${yo.rol.name() == 'PROPIETARIO'}">
+    <div class="seccion">Negocio</div>
+    <a class="item" th:classappend="${activo == 'reportes'} ? 'activo'" th:href="@{/reportes}"><span class="ico">▤</span>Indicadores</a>
+    <a class="item" th:classappend="${activo == 'caja'} ? 'activo'" th:href="@{/caja}"><span class="ico">◎</span>Caja y cobros</a>
+    <a class="item" th:classappend="${activo == 'arqueo'} ? 'activo'" th:href="@{/caja/arqueo}"><span class="ico">⚖</span>Arqueo de caja</a>
+    <a class="item" th:classappend="${activo == 'catalogo'} ? 'activo'" th:href="@{/catalogo}"><span class="ico">☰</span>Carta</a>
+    <a class="item" th:classappend="${activo == 'usuarios'} ? 'activo'" th:href="@{/usuarios}"><span class="ico">👥</span>Usuarios</a>
+  </th:block>
+  <th:block th:if="${yo.rol.name() != 'COCINA'}">
+    <div class="seccion">Atención</div>
+    <a class="item" th:classappend="${activo == 'pedidos'} ? 'activo'" th:href="@{/pedidos}"><span class="ico">≡</span>Pedidos</a>
+    <a class="item" th:classappend="${activo == 'nuevo-LOCAL'} ? 'activo'" th:href="@{/pedidos/nuevo(canal=LOCAL)}"><span class="ico">＋</span>Pedido en local</a>
+    <a class="item" th:classappend="${activo == 'nuevo-DELIVERY'} ? 'activo'" th:href="@{/pedidos/nuevo(canal=DELIVERY)}"><span class="ico">🛵</span>Pedido delivery</a>
+  </th:block>
+  <th:block th:if="${yo.rol.name() != 'MESERO'}">
+    <div class="seccion">Cocina</div>
+    <a class="item" th:classappend="${activo == 'cocina'} ? 'activo'" th:href="@{/cocina}"><span class="ico">🔥</span>Pantalla de cocina</a>
+  </th:block>
+
+  <div class="pie">
+    <div class="a11y" role="group" aria-label="Accesibilidad">
+      <button type="button" data-pref="texto-grande" title="Aumentar tamaño de texto">A+ Texto</button>
+      <button type="button" data-pref="alto-contraste" title="Alto contraste">◐ Contraste</button>
+    </div>
+    <b th:text="${yo.nombres + ' ' + yo.apellidos}">Usuario</b>
+    <span th:text="${yo.rol.etiqueta}">Rol</span> · <a th:href="@{/logout}">Cerrar sesión</a>
+  </div>
+</aside>
+
+<div th:fragment="avisos">
+  <div class="franja-demo" th:if="${modoDemo}" role="note">Modo demostración: los pedidos históricos son <b>datos simulados</b> generados por el sistema para probar los reportes. La carta y los precios son los reales de REY-VEN.</div>
+  <div class="aviso ok" role="status" th:if="${ok}" th:text="${ok}"></div>
+  <div class="aviso error" role="alert" th:if="${error}" th:text="${error}"></div>
+</div>
+</body>
+</html>

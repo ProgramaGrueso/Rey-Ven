@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cobrar')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('caja')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera"><div><div class="sobre">CU07 · Registrar pago y comprobante</div>
+    <h1 th:text="${'Cobrar ' + pedido.numeroPedido}"></h1><p th:text="${pedido.referencia}"></p></div></div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <div class="rejilla r-form">
+    <section class="tarjeta">
+      <h2>Detalle</h2>
+      <table class="tabla"><tbody>
+        <tr th:each="d : ${pedido.detalles}"><td class="mono" th:text="${d.cantidad + '×'}"></td><td th:text="${d.producto}"></td>
+          <td class="num" th:text="${#numbers.formatDecimal(d.subtotal, 1, 2)}"></td></tr></tbody>
+        <tfoot><tr><td></td><td><b>Total a cobrar</b></td><td class="num"><b style="font-size:1.4rem" th:text="${'S/ ' + #numbers.formatDecimal(pedido.total, 1, 2)}"></b></td></tr></tfoot>
+      </table>
+    </section>
+    <form class="tarjeta" method="post" th:action="@{/caja/{id}(id=${pedido.idPedido})}">
+      <h2>Pago</h2>
+      <fieldset style="border:0;padding:0;margin:0 0 14px"><legend style="font-weight:600;margin-bottom:8px">Medio de pago</legend>
+        <div class="chips">
+          <label th:each="m,it : ${medios}"><input type="radio" name="idMedioPago" th:value="${m.idMedioPago}" th:checked="${it.first}" required>
+            <span th:text="${m.nombre}"></span></label></div></fieldset>
+      <div class="campo" id="campoEfectivo"><label for="montoRecibido">Monto recibido (efectivo)</label>
+        <input id="montoRecibido" name="montoRecibido" type="number" step="0.10" min="0" th:attr="data-total=${pedido.total}" placeholder="0.00">
+        <div class="ayuda" id="vuelto">Vuelto: S/ 0.00</div></div>
+      <div class="rejilla r2" style="gap:10px">
+        <div class="campo"><label for="serie">Serie boleta</label><input id="serie" name="serie" type="text" placeholder="B001" maxlength="4"></div>
+        <div class="campo"><label for="numero">Número</label><input id="numero" name="numero" type="text" placeholder="00001234" maxlength="8"></div>
+      </div>
+      <p class="ayuda">Si la boleta electrónica aún no se emitió, puede dejar estos campos vacíos y asociarla después.</p>
+      <button class="btn oro grande bloque" type="submit">Confirmar cobro</button>
+    </form>
+  </div>
+</main></div>
+<script>
+(function () {
+  const m = document.getElementById("montoRecibido"), v = document.getElementById("vuelto"), c = document.getElementById("campoEfectivo");
+  const total = Number(m.dataset.total);
+  m.oninput = () => { const d = Number(m.value || 0) - total; v.textContent = d >= 0 ? "Vuelto: S/ " + d.toFixed(2) : "Faltan S/ " + (-d).toFixed(2); };
+  document.querySelectorAll("input[name=idMedioPago]").forEach(r => r.onchange = () => { c.style.display = r.value === "1" && r.checked ? "" : "none"; });
+})();
+</script>
+</body></html>

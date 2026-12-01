@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Indicadores')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('reportes')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera"><div><div class="sobre">CU11 · Reportes e indicadores</div><h1 th:text="${'Hola, ' + yo.nombres}">Indicadores</h1>
+    <p>Horarios de mayor flujo, productos más y menos vendidos y tiempos de espera.</p></div>
+    <form method="get" style="display:flex;gap:8px;align-items:flex-end">
+      <div><label for="desde">Desde</label><input id="desde" type="date" name="desde" th:value="${desde}"></div>
+      <div><label for="hasta">Hasta</label><input id="hasta" type="date" name="hasta" th:value="${hasta}"></div>
+      <button class="btn">Consultar</button></form></div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <th:block th:if="${k != null}">
+  <div class="rejilla r4" style="margin-bottom:18px">
+    <div class="tarjeta kpi destacado"><div class="etq">Ventas</div><div class="val" th:text="${'S/ ' + #numbers.formatDecimal(k.ventas, 1, 'COMMA', 2, 'POINT')}"></div>
+      <div class="sub" th:text="${k.pedidos + ' pedidos · ' + k.cancelados + ' cancelados'}"></div></div>
+    <div class="tarjeta kpi"><div class="etq">Ticket promedio</div><div class="val" th:text="${'S/ ' + #numbers.formatDecimal(k.ticketPromedio, 1, 2)}"></div><div class="sub">por pedido entregado</div></div>
+    <div class="tarjeta kpi"><div class="etq">Tiempo de espera</div><div class="val" th:text="${k.esperaMin == null ? '—' : #numbers.formatDecimal(k.esperaMin, 1, 1) + ' min'}"></div><div class="sub">del registro a la entrega</div></div>
+    <div class="tarjeta kpi"><div class="etq">Preparación</div><div class="val" th:text="${k.preparacionMin == null ? '—' : #numbers.formatDecimal(k.preparacionMin, 1, 1) + ' min'}"></div><div class="sub">tiempo medio en cocina</div></div>
+  </div>
+  <div class="rejilla r-form">
+    <section class="tarjeta"><h2>Pedidos por hora · horario de mayor flujo</h2>
+      <div class="barras" role="img" aria-label="Gráfico de barras de pedidos por hora">
+        <div class="col" th:each="h : ${k.porHora}"><span class="n" th:text="${h.value}"></span>
+          <div class="b" th:classappend="${h.value == k.maxPorHora} ? 'pico'" th:style="'height:' + ${h.value * 100 / k.maxPorHora} + '%'"></div></div></div>
+      <div class="ejes"><span th:each="h : ${k.porHora}" th:text="${(h.key % 12 == 0 ? 12 : h.key % 12) + (h.key >= 12 ? ' pm' : ' am')}"></span></div>
+    </section>
+    <div class="rejilla">
+      <section class="tarjeta"><h2>Más vendidos</h2>
+        <ol class="ranking"><li th:each="r : ${k.masVendidos}"><span th:text="${r[0]}"></span><b th:text="${r[1] + ' u.'}"></b>
+          <span class="barra"><i th:style="'width:' + ${r[1] * 100 / k.masVendidos[0][1]} + '%'"></i></span></li></ol></section>
+      <section class="tarjeta"><h2>Menos vendidos</h2>
+        <ol class="ranking bajo"><li th:each="r : ${k.menosVendidos}"><span th:text="${r[0]}"></span><b th:text="${r[1] + ' u.'}"></b>
+          <span class="barra"><i th:style="'width:' + ${r[1] * 100 / k.masVendidos[0][1]} + '%'"></i></span></li></ol></section>
+    </div>
+  </div>
+  </th:block>
+</main></div></body></html>

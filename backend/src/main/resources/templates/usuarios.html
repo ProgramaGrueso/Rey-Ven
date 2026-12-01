@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Usuarios')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('usuarios')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera"><div><div class="sobre">CU10 · Gestionar usuarios y roles</div><h1>Usuarios</h1>
+    <p>Cada rol ve solo lo que necesita: cocina no ve precios ni ventas.</p></div></div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <div class="rejilla r-form">
+    <section class="tarjeta"><table class="tabla">
+      <thead><tr><th>Nombre</th><th>Usuario</th><th>Rol</th><th>Estado</th><th></th></tr></thead>
+      <tbody><tr th:each="u : ${usuarios}">
+        <td><b th:text="${u.nombres + ' ' + u.apellidos}"></b></td><td class="mono" th:text="${u.nombreUsuario}"></td>
+        <td th:text="${u.rol.etiqueta}"></td>
+        <td><span class="chip" th:classappend="${u.activo ? 'e-LISTO' : 'e-CANCELADO'}" th:text="${u.activo ? 'Activo' : 'Inactivo'}"></span></td>
+        <td style="text-align:right"><form th:action="@{/usuarios/{id}/estado(id=${u.idUsuario})}" method="post">
+          <input type="hidden" name="activo" th:value="${!u.activo}">
+          <button class="btn claro" type="submit" th:text="${u.activo ? 'Desactivar' : 'Activar'}"></button></form></td></tr></tbody></table></section>
+    <form class="tarjeta" method="post" th:action="@{/usuarios}">
+      <h2>Nuevo usuario</h2>
+      <div class="rejilla r2" style="gap:10px">
+        <div class="campo"><label for="nombres">Nombres</label><input id="nombres" name="nombres" type="text" required></div>
+        <div class="campo"><label for="apellidos">Apellidos</label><input id="apellidos" name="apellidos" type="text" required></div></div>
+      <div class="campo"><label for="nombreUsuario">Usuario</label><input id="nombreUsuario" name="nombreUsuario" type="text" required></div>
+      <div class="campo"><label for="clave">Clave (mín. 8 caracteres)</label><input id="clave" name="clave" type="password" minlength="8" required></div>
+      <div class="campo"><label for="rol">Rol</label><select id="rol" name="rol">
+        <option th:each="r : ${roles}" th:value="${r}" th:text="${r.etiqueta}"></option></select></div>
+      <button class="btn oro bloque" type="submit">Crear usuario</button>
+    </form>
+  </div>
+</main></div></body></html>
