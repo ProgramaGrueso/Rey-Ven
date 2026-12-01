@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cocina')}"></head>
+<body class="kds"><div class="app">
+<aside th:replace="~{fragments/layout :: nav('cocina')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera">
+    <div><div class="sobre">CU04 · CU05 · Pantalla de cocina</div><h1>Cola de pedidos</h1>
+      <p>En orden de llegada. Sin precios: cocina solo ve órdenes.</p></div>
+    <div class="kds-barra">
+      <div class="contador"><b th:text="${#lists.size(pedidos.?[estado.name() == 'REGISTRADO'])}">0</b><small>Nuevos</small></div>
+      <div class="contador"><b th:text="${#lists.size(pedidos.?[estado.name() == 'EN_PREPARACION'])}">0</b><small>Preparando</small></div>
+      <div class="contador"><b th:text="${#lists.size(pedidos.?[estado.name() == 'LISTO'])}">0</b><small>Listos</small></div>
+      <button class="btn claro" type="button" id="sonido" aria-pressed="false">🔔 Activar sonido</button>
+    </div>
+  </div>
+  <div class="aviso error" role="alert" th:if="${error}" th:text="${error}"></div>
+  <div class="cola" th:if="${!#lists.isEmpty(pedidos)}">
+    <article class="orden" th:each="p : ${pedidos}" th:attr="data-inicio=${p.fechaHora}"
+             th:with="min=${T(java.time.Duration).between(p.fechaHora, ahora).toMinutes()}"
+             th:classappend="${min >= 15 ? 't-alto' : (min >= 8 ? 't-medio' : 't-ok')}">
+      <div class="estado" th:classappend="${p.estado}" th:text="${p.estado.etiqueta}"></div>
+      <div class="ct">
+        <div><div class="nro" th:text="${p.numeroPedido}"></div>
+          <div class="ref"><span th:text="${p.plataforma != null ? '🛵 ' + p.plataforma : '🍽 ' + p.referencia}"></span>
+            <span class="modif" th:if="${p.observacion != null and #strings.contains(p.observacion, 'MODIFICADO')}">MODIFICADO</span></div></div>
+        <div class="reloj"><span class="t" th:text="${min + ' min'}"></span><small>en espera</small></div>
+      </div>
+      <ul>
+        <li th:each="d : ${p.detalles}">
+          <span class="cant" th:text="${d.cantidad}"></span><span class="prodn" th:text="${d.producto}"></span>
+          <div class="cremas" th:if="${!#lists.isEmpty(d.complementos)}">
+            <span th:each="c : ${d.complementos}" th:classappend="${c.tipo.name() == 'ACOMPANAMIENTO'} ? 'acomp'" th:text="${c.nombre}"></span></div>
+          <div class="nota" th:if="${d.nota}" th:text="${'⚠ ' + d.nota}"></div>
+        </li>
+      </ul>
+      <form th:if="${p.estado.name() != 'LISTO' or yo.rol.name() == 'PROPIETARIO'}" th:action="@{/cocina/{id}/avanzar(id=${p.idPedido})}" method="post">
+        <button class="btn grande bloque" type="submit"
+                th:classappend="${p.estado.name() == 'REGISTRADO' ? 'oro' : (p.estado.name() == 'EN_PREPARACION' ? 'verde' : 'claro')}"
+                th:text="${p.estado.name() == 'REGISTRADO' ? '▶ Iniciar preparación' : (p.estado.name() == 'EN_PREPARACION' ? '✓ Marcar listo' : 'Entregado')}"></button>
+      </form>
+      <div class="espera" th:if="${p.estado.name() == 'LISTO' and yo.rol.name() != 'PROPIETARIO'}">✓ Listo · esperando entrega por atención</div>
+    </article>
+  </div>
+  <div class="vacio" th:if="${#lists.isEmpty(pedidos)}" style="color:#b5a790;font-size:1.3rem;padding:80px">No hay pedidos pendientes.</div>
+</main></div>
+<script th:inline="javascript">const TOTAL = /*[[${#lists.size(pedidos)}]]*/ 0;</script>
+<script>
+(function () {
+  // Actualiza la cola cada 15 s y emite un aviso sonoro (opcional) cuando llega un pedido nuevo.
+  const btn = document.getElementById("sonido");
+  let sonido = false; try { sonido = localStorage.getItem("rv-sonido") === "1"; } catch (e) {}
+  const pintarBtn = () => { btn.setAttribute("aria-pressed", sonido); btn.textContent = sonido ? "🔔 Sonido activo" : "🔕 Activar sonido"; };
+  pintarBtn();
+  btn.onclick = () => { sonido = !sonido; try { localStorage.setItem("rv-sonido", sonido ? "1" : "0"); } catch (e) {} pintarBtn(); };
+  let previo = 0; try { previo = Number(sessionStorage.getItem("rv-total") || 0); sessionStorage.setItem("rv-total", TOTAL); } catch (e) {}
+  if (sonido && TOTAL > previo) {
+    try { const ctx = new AudioContext(), o = ctx.createOscillator(); o.frequency.value = 880; o.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.25); } catch (e) {}
+  }
+  setInterval(() => location.reload(), 15000);
+})();
+</script>
+</body></html>

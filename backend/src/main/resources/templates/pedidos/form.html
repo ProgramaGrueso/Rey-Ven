@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${editando == null ? 'Nuevo pedido' : 'Modificar pedido'})}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav(${editando == null ? 'nuevo-' + form.canal : 'pedidos'})}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera">
+    <div><div class="sobre" th:text="${form.canal.name() == 'DELIVERY' ? 'CU02 · Pedido por delivery' : 'CU01 · Pedido en local'}"></div>
+      <h1 th:text="${editando == null ? (form.canal.name() == 'DELIVERY' ? 'Nuevo pedido delivery' : 'Nuevo pedido en local') : 'Modificar ' + editando.numeroPedido}"></h1>
+      <p>Toque un producto para agregarlo. Marque cremas y acompañamientos: cocina los verá resaltados.</p></div>
+  </div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <form id="fpedido" method="post" th:action="${editando == null ? '/pedidos' : '/pedidos/' + editando.idPedido + '/editar'}" th:object="${form}">
+    <input type="hidden" th:field="*{canal}">
+    <div class="rejilla r-form">
+      <section class="tarjeta" aria-label="Carta">
+        <div class="tabs-cat" role="tablist">
+          <button type="button" role="tab" th:each="c,it : ${carta}" th:text="${c.key}" th:attr="aria-selected=${it.first},data-cat=${it.index}"></button>
+        </div>
+        <div th:each="c,it : ${carta}" class="productos" th:attr="data-panel=${it.index}" th:style="${it.first ? '' : 'display:none'}">
+          <button type="button" class="prod" th:each="p : ${c.value}" th:disabled="${!p.disponible}" th:attr="data-id=${p.idProducto}"
+                  th:title="${p.descripcion}">
+            <b th:text="${p.nombre}"></b>
+            <span th:if="${p.disponible}" class="precio" th:text="${'S/ ' + #numbers.formatDecimal(p.precio, 1, 2)}"></span>
+            <span th:unless="${p.disponible}" class="agotado">Agotado</span>
+          </button>
+        </div>
+      </section>
+      <section class="tarjeta comanda" aria-label="Pedido">
+        <div class="cab"><span th:text="${form.canal.name() == 'DELIVERY' ? 'Comanda delivery' : 'Comanda digital'}"></span>
+          <b th:text="${editando == null ? 'NUEVO' : editando.numeroPedido}"></b></div>
+        <th:block th:if="${form.canal.name() == 'DELIVERY'}">
+          <div class="rejilla r2" style="gap:10px">
+            <div class="campo"><label for="idPlataforma">Plataforma</label>
+              <select id="idPlataforma" th:field="*{idPlataforma}" required>
+                <option value="">Seleccione…</option>
+                <option th:each="pl : ${plataformas}" th:value="${pl.idPlataforma}" th:text="${pl.nombre}"></option>
+              </select></div>
+            <div class="campo"><label for="codigoExterno">Código del pedido</label>
+              <input id="codigoExterno" type="text" th:field="*{codigoExterno}" placeholder="PY-12345" required></div>
+          </div>
+          <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" th:field="*{confirmarDuplicado}"> Confirmar aunque el código ya exista</label>
+        </th:block>
+        <div class="campo" th:if="${form.canal.name() == 'LOCAL'}"><label for="referencia">Cliente o mesa</label>
+          <input id="referencia" type="text" th:field="*{referencia}" placeholder="Ej.: Mesa 4 · Sr. Pérez" required></div>
+        <div id="lineas" aria-live="polite"></div>
+        <div class="vacio" id="sinlineas" style="padding:18px">Aún no hay productos en el pedido.</div>
+        <div class="campo"><label for="observacion">Observación general (opcional)</label>
+          <input id="observacion" type="text" th:field="*{observacion}" placeholder="Ej.: cliente con alergia al ají"></div>
+        <div class="total"><span>Total</span><b id="total">S/ 0.00</b></div>
+        <p class="ayuda">El total se recalcula en el servidor con los precios vigentes de la carta.</p>
+        <button class="btn oro grande bloque" type="submit" id="confirmar" disabled
+                th:text="${editando == null ? 'Confirmar y enviar a cocina' : 'Guardar cambios'}"></button>
+        <a th:if="${editando != null}" class="btn claro bloque" style="margin-top:8px" th:href="@{/pedidos/{id}(id=${editando.idPedido})}">Volver sin guardar</a>
+      </section>
+    </div>
+  </form>
+</main></div>
+<script th:inline="javascript">
+  const PRODUCTOS = /*[[${productos}]]*/ [];
+  const COMPLEMENTOS = /*[[${complementos}]]*/ [];
+  const INICIAL = /*[[${form.lineas}]]*/ [];
+</script>
+<script>
+(function () {
+  const porId = Object.fromEntries(PRODUCTOS.map(p => [p.idProducto, p]));
+  const lineas = [];
+  const cont = document.getElementById("lineas");
+  const soles = n => "S/ " + Number(n).toFixed(2);
+  // pestañas de categoría
+  document.querySelectorAll("[data-cat]").forEach(t => t.addEventListener("click", () => {
+    document.querySelectorAll("[data-cat]").forEach(x => x.setAttribute("aria-selected", x === t));
+    document.querySelectorAll("[data-panel]").forEach(p => p.style.display = p.dataset.panel === t.dataset.cat ? "" : "none");
+  }));
+  document.querySelectorAll(".prod[data-id]").forEach(b => b.addEventListener("click", () => {
+    const pr = porId[b.dataset.id];
+    const lleva = /arroz/i.test(pr.descripcion || "") ? [7] : [];
+    const ens = /ensalada/i.test(pr.descripcion || "") ? [8] : [];
+    lineas.push({ idProducto: pr.idProducto, cantidad: 1, complementos: [...lleva, ...ens], nota: "" });
+    pintar();
+  }));
+  function pintar() {
+    cont.innerHTML = "";
+    let total = 0;
+    lineas.forEach((l, i) => {
+      const pr = porId[l.idProducto]; if (!pr) return;
+      total += pr.precio * l.cantidad;
+      const conCremas = pr.idCategoria <= 4;
+      const div = document.createElement("div");
+      div.className = "linea";
+      div.innerHTML = `
+        <div class="top"><b>${pr.nombre}</b><span>${soles(pr.precio * l.cantidad)}</span></div>
+        <div class="top" style="margin-top:8px">
+          <div class="stepper" role="group" aria-label="Cantidad de ${pr.nombre}">
+            <button type="button" data-a="menos" aria-label="Quitar uno">−</button><span>${l.cantidad}</span>
+            <button type="button" data-a="mas" aria-label="Agregar uno">+</button></div>
+          <button type="button" class="quitar" data-a="quitar">Quitar</button></div>
+        ${conCremas ? `<div class="chips">${COMPLEMENTOS.map(c => `
+          <label><input type="checkbox" value="${c.idComplemento}" ${l.complementos.includes(c.idComplemento) ? "checked" : ""}>
+          <span>${c.tipo === "CREMA" ? "" : "＋ "}${c.nombre}</span></label>`).join("")}</div>` : ""}
+        <input class="nota" type="text" placeholder="Nota para cocina (opcional)" value="${(l.nota || "").replace(/"/g, "&quot;")}" aria-label="Nota para cocina">
+        <input type="hidden" name="lineas[${i}].idProducto" value="${l.idProducto}">
+        <input type="hidden" name="lineas[${i}].cantidad" value="${l.cantidad}">
+        ${l.complementos.map(c => `<input type="hidden" name="lineas[${i}].complementos" value="${c}">`).join("")}
+        <input type="hidden" name="lineas[${i}].nota" value="${(l.nota || "").replace(/"/g, "&quot;")}">`;
+      div.querySelector("[data-a=menos]").onclick = () => { l.cantidad = Math.max(1, l.cantidad - 1); pintar(); };
+      div.querySelector("[data-a=mas]").onclick = () => { l.cantidad++; pintar(); };
+      div.querySelector("[data-a=quitar]").onclick = () => { lineas.splice(i, 1); pintar(); };
+      div.querySelectorAll(".chips input").forEach(ch => ch.onchange = () => {
+        const v = Number(ch.value);
+        l.complementos = ch.checked ? [...l.complementos, v] : l.complementos.filter(x => x !== v); pintar(); });
+      div.querySelector(".nota").onchange = e => { l.nota = e.target.value; pintar(); };
+      cont.appendChild(div);
+    });
+    document.getElementById("total").textContent = soles(total);
+    document.getElementById("sinlineas").style.display = lineas.length ? "none" : "";
+    document.getElementById("confirmar").disabled = lineas.length === 0;
+  }
+  (INICIAL || []).forEach(l => lineas.push({ idProducto: l.idProducto, cantidad: l.cantidad, complementos: l.complementos || [], nota: l.nota || "" }));
+  pintar();
+})();
+</script>
+</body></html>

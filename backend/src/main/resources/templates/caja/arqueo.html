@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Arqueo de caja')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('arqueo')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera"><div><div class="sobre">CU08 · Arqueo de caja</div><h1>Cierre de jornada</h1>
+    <p th:text="${'Jornada del ' + #temporals.format(jornada, 'dd/MM/yyyy') + ' (6:00 p. m. a 2:00 a. m.)'}"></p></div>
+    <form method="get" style="display:flex;gap:8px;align-items:flex-end"><div><label for="j">Jornada</label>
+      <input id="j" type="date" name="jornada" th:value="${jornada}"></div><button class="btn claro">Ver</button></form></div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <div class="rejilla r-auto" style="margin-bottom:18px">
+    <div class="tarjeta kpi destacado"><div class="etq">Total cobrado</div><div class="val" th:text="${'S/ ' + #numbers.formatDecimal(totalGeneral, 1, 'COMMA', 2, 'POINT')}"></div><div class="sub">todos los medios</div></div>
+    <div class="tarjeta kpi" th:each="t : ${totales}"><div class="etq" th:text="${t.key}"></div>
+      <div class="val" style="font-size:1.6rem" th:text="${'S/ ' + #numbers.formatDecimal(t.value, 1, 'COMMA', 2, 'POINT')}"></div></div>
+  </div>
+  <div class="rejilla r2">
+    <form class="tarjeta" method="post" th:action="@{/caja/arqueo}">
+      <h2>Registrar arqueo</h2>
+      <input type="hidden" name="jornada" th:value="${jornada}">
+      <p>Efectivo según el sistema: <b th:text="${'S/ ' + #numbers.formatDecimal(efectivo, 1, 2)}"></b></p>
+      <div class="campo"><label for="montoContado">Efectivo contado en caja</label>
+        <input id="montoContado" name="montoContado" type="number" step="0.10" min="0" required th:attr="data-sistema=${efectivo}"></div>
+      <p id="dif" class="ayuda">Diferencia: S/ 0.00</p>
+      <div class="campo"><label for="observacion">Observación (obligatoria si hay diferencia)</label>
+        <textarea id="observacion" name="observacion" rows="2"></textarea></div>
+      <button class="btn oro grande bloque" type="submit">Guardar arqueo</button>
+    </form>
+    <section class="tarjeta"><h2>Arqueos recientes</h2>
+      <table class="tabla" th:if="${!#lists.isEmpty(arqueos)}"><thead><tr><th>Jornada</th><th class="num">Sistema</th><th class="num">Contado</th><th class="num">Diferencia</th></tr></thead>
+        <tbody><tr th:each="a : ${arqueos}"><td th:text="${#temporals.format(a.fechaJornada, 'dd/MM/yyyy')}"></td>
+          <td class="num" th:text="${#numbers.formatDecimal(a.montoSistema, 1, 2)}"></td><td class="num" th:text="${#numbers.formatDecimal(a.montoContado, 1, 2)}"></td>
+          <td class="num"><b th:style="${a.diferencia.signum() == 0 ? 'color:var(--verde)' : 'color:var(--aji)'}" th:text="${#numbers.formatDecimal(a.diferencia, 1, 2)}"></b></td></tr></tbody></table>
+      <div class="vacio" th:if="${#lists.isEmpty(arqueos)}">Aún no hay arqueos registrados.</div></section>
+  </div>
+</main></div>
+<script>
+(function () { const m = document.getElementById("montoContado"), d = document.getElementById("dif"), s = Number(m.dataset.sistema);
+  m.oninput = () => { const x = Number(m.value || 0) - s; d.textContent = "Diferencia: S/ " + x.toFixed(2); d.style.color = Math.abs(x) < 0.005 ? "var(--verde)" : "var(--aji)"; }; })();
+</script>
+</body></html>

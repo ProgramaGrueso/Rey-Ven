@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${pedido.numeroPedido})}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('pedidos')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera">
+    <div><div class="sobre">Detalle del pedido</div>
+      <h1><span th:text="${pedido.numeroPedido}"></span> <span class="chip" th:classappend="'e-' + ${pedido.estado}" th:text="${pedido.estado.etiqueta}"></span></h1>
+      <p th:text="${pedido.referencia + ' · ' + (pedido.plataforma != null ? pedido.plataforma : pedido.canal.etiqueta) + ' · registrado ' + #temporals.format(pedido.fechaHora, 'dd/MM HH:mm') + ' por ' + pedido.usuario}"></p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <form th:if="${pedido.estado.name() == 'LISTO'}" th:action="@{/pedidos/{id}/entregar(id=${pedido.idPedido})}" method="post">
+        <button class="btn verde" type="submit">✓ Marcar entregado</button></form>
+      <a th:if="${!pedido.estado.esFinal()}" class="btn claro" th:href="@{/pedidos/{id}/editar(id=${pedido.idPedido})}">Modificar</a>
+      <a th:if="${yo.rol.name() == 'PROPIETARIO' and !pedido.pagado and pedido.estado.name() != 'CANCELADO'}" class="btn oro" th:href="@{/caja/{id}(id=${pedido.idPedido})}">Cobrar</a>
+    </div>
+  </div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <div class="rejilla r-form">
+    <section class="tarjeta">
+      <h2>Productos</h2>
+      <table class="tabla">
+        <thead><tr><th>Cant.</th><th>Producto</th><th>Cremas y acompañamientos</th><th class="num">P. unit.</th><th class="num">Subtotal</th></tr></thead>
+        <tbody><tr th:each="d : ${pedido.detalles}">
+          <td class="mono" th:text="${d.cantidad}"></td>
+          <td><b th:text="${d.producto}"></b><div class="ayuda" th:if="${d.nota}" th:text="${'Nota: ' + d.nota}"></div></td>
+          <td th:text="${d.cremasTexto + (d.acompanamientosTexto.isEmpty() ? '' : ' · ' + d.acompanamientosTexto)}"></td>
+          <td class="num" th:text="${#numbers.formatDecimal(d.precioUnitario, 1, 2)}"></td>
+          <td class="num" th:text="${#numbers.formatDecimal(d.subtotal, 1, 2)}"></td></tr></tbody>
+        <tfoot><tr><td colspan="4" class="num"><b>Total</b></td><td class="num"><b th:text="${'S/ ' + #numbers.formatDecimal(pedido.total, 1, 2)}"></b></td></tr></tfoot>
+      </table>
+      <p class="ayuda" th:if="${pedido.observacion}" th:text="${'Observación: ' + pedido.observacion}"></p>
+      <form th:if="${!pedido.estado.esFinal()}" th:action="@{/pedidos/{id}/cancelar(id=${pedido.idPedido})}" method="post"
+            style="display:flex;gap:8px;margin-top:16px;align-items:flex-end">
+        <div style="flex:1"><label for="motivo">Cancelar pedido · motivo</label><input id="motivo" name="motivo" type="text" placeholder="Ej.: el cliente desistió"></div>
+        <button class="btn aji" type="submit">Cancelar pedido</button></form>
+    </section>
+    <section class="tarjeta">
+      <h2>Trazabilidad</h2>
+      <ol style="list-style:none;padding:0;margin:0">
+        <li th:each="h : ${historial}" style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid #f1ebe1">
+          <span class="mono" th:text="${#temporals.format(h.fechaHora, 'HH:mm:ss')}"></span>
+          <span class="chip" th:classappend="'e-' + ${h.estado}" th:text="${h.estado.etiqueta}"></span>
+          <span style="color:var(--texto-2)" th:text="${h.usuario}"></span></li>
+      </ol>
+      <p class="ayuda">Cada cambio queda registrado con usuario, fecha y hora (RNF05).</p>
+    </section>
+  </div>
+</main></div></body></html>

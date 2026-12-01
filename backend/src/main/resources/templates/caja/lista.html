@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Caja')}"></head>
+<body><div class="app">
+<aside th:replace="~{fragments/layout :: nav('caja')}"></aside>
+<main class="contenido" id="main">
+  <div class="cabecera"><div><div class="sobre">CU07 · Caja</div><h1>Pedidos por cobrar</h1>
+    <p>Pedidos no cancelados sin pago registrado. Los clientes habituales pueden pagar al recibir.</p></div>
+    <a class="btn claro" th:href="@{/caja/arqueo}">⚖ Ir al arqueo</a></div>
+  <div th:replace="~{fragments/layout :: avisos}"></div>
+  <section class="tarjeta">
+    <table class="tabla" th:if="${!#lists.isEmpty(pedidos)}">
+      <thead><tr><th>N.º</th><th>Hora</th><th>Canal</th><th>Referencia</th><th>Estado</th><th class="num">Total</th><th></th></tr></thead>
+      <tbody><tr th:each="p : ${pedidos}">
+        <td class="mono" th:text="${p.numeroPedido}"></td>
+        <td th:text="${#temporals.format(p.fechaHora, 'HH:mm')}"></td>
+        <td><span class="chip" th:classappend="'c-' + ${p.canal}" th:text="${p.plataforma != null ? p.plataforma : p.canal.etiqueta}"></span></td>
+        <td th:text="${p.referencia}"></td>
+        <td><span class="chip" th:classappend="'e-' + ${p.estado}" th:text="${p.estado.etiqueta}"></span></td>
+        <td class="num"><b th:text="${'S/ ' + #numbers.formatDecimal(p.total, 1, 2)}"></b></td>
+        <td style="text-align:right"><a class="btn oro" th:href="@{/caja/{id}(id=${p.idPedido})}">Cobrar</a></td></tr></tbody>
+    </table>
+    <div class="vacio" th:if="${#lists.isEmpty(pedidos)}">No hay pedidos pendientes de cobro.</div>
+  </section>
+</main></div></body></html>
